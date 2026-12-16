@@ -245,6 +245,17 @@ public class KafkaAdminService {
 				miembros, offsets, offsets.stream().mapToLong(OffsetResponse::lag).sum());
 	}
 
+	/** Crea el grupo guardando sus offsets iniciales en todas las particiones del tópico. */
+	public GrupoDetalle crearGrupo(String grupo, String topico, Posicion posicion) {
+		if (idsDeGrupos().contains(grupo)) {
+			throw KafkaAdminException.conflicto("Ya existe el consumer group \"" + grupo + "\".");
+		}
+		Map<TopicPartition, OffsetAndMetadata> offsets = offsetsEn(topico, posicion);
+		esperar(admin.alterConsumerGroupOffsets(grupo, offsets).all(), "crear el grupo");
+		log.info("Consumer group creado: {} en {} desde {}: {}", grupo, topico, posicion, offsets);
+		return grupo(grupo);
+	}
+
 	/**
 	 * Mueve los offsets del grupo en un tópico al inicio (reprocesar lo que el tópico conserva) o al final
 	 * (saltar lo pendiente). Kafka solo lo permite si el grupo no tiene consumidores activos.
@@ -255,13 +266,7 @@ public class KafkaAdminService {
 			throw KafkaAdminException.conflicto("El grupo \"" + grupo + "\" tiene " + d.members().size()
 					+ " consumidores activos: detén el microservicio que lo usa antes de mover sus offsets.");
 		}
-		TopicDescription t = describir(Set.of(topico)).get(topico);
-		OffsetSpec spec = posicion == Posicion.EARLIEST ? OffsetSpec.earliest() : OffsetSpec.latest();
-		Map<TopicPartition, OffsetSpec> pedido = t.partitions().stream()
-			.collect(Collectors.toMap(p -> new TopicPartition(topico, p.partition()), p -> spec));
-		Map<TopicPartition, ListOffsetsResultInfo> posiciones = esperar(admin.listOffsets(pedido).all(), "consultar los offsets");
-		Map<TopicPartition, OffsetAndMetadata> nuevos = posiciones.entrySet().stream()
-			.collect(Collectors.toMap(Map.Entry::getKey, e -> new OffsetAndMetadata(e.getValue().offset())));
+		Map<TopicPartition, OffsetAndMetadata> nuevos = offsetsEn(topico, posicion);
 		esperar(admin.alterConsumerGroupOffsets(grupo, nuevos).all(), "mover los offsets");
 		log.info("Offsets del grupo {} en {} movidos a {}: {}", grupo, topico, posicion, nuevos);
 		return grupo(grupo);
@@ -279,11 +284,22 @@ public class KafkaAdminService {
 		return KafkaAdminProperties.esInterno(topico) || props.esProtegido(topico);
 	}
 
+	/** Offset del inicio o del final de cada partición del tópico. */
+	private Map<TopicPartition, OffsetAndMetadata> offsetsEn(String topico, Posicion posicion) {
+		TopicDescription t = describir(Set.of(topico)).get(topico);
+		OffsetSpec spec = posicion == Posicion.EARLIEST ? OffsetSpec.earliest() : OffsetSpec.latest();
+		Map<TopicPartition, OffsetSpec> pedido = t.partitions().stream()
+			.collect(Collectors.toMap(p -> new TopicPartition(topico, p.partition()), p -> spec));
+		return esperar(admin.listOffsets(pedido).all(), "consultar los offsets").entrySet().stream()
+			.collect(Collectors.toMap(Map.Entry::getKey, e -> new OffsetAndMetadata(e.getValue().offset())));
+	}
+
 	private List<String> idsDeGrupos() {
 		Collection<GroupListing> grupos = esperar(admin.listGroups().all(), "listar los consumer groups");
-		// Solo consumer groups (protocolo "consumer"); se descartan los de Kafka Connect, share groups, etc.
+		// Solo consumer groups: protocolo "consumer", o ninguno si aún no tuvo consumidores (recién creado). Se
+		// descartan los de Kafka Connect, share groups, etc.
 		return grupos.stream()
-			.filter(g -> "consumer".equals(g.protocol()) || g.type().map(t -> t.toString().equalsIgnoreCase("consumer")).orElse(false))
+			.filter(g -> g.protocol().isEmpty() || "consumer".equals(g.protocol()) || g.type().map(t -> t.toString().equalsIgnoreCase("consumer")).orElse(false))
 			.map(GroupListing::groupId)
 			.toList();
 	}

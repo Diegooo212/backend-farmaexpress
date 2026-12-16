@@ -170,6 +170,35 @@ class KafkaAdminApiTests {
 	}
 
 	@Test
+	void creaUnGrupoListoParaLeerUnTopico() throws Exception {
+		mvc.perform(post(BASE + "/topics").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"nombre\":\"pruebas.grupos\",\"particiones\":3,\"replicas\":1}"))
+			.andExpect(status().isCreated());
+		String grupo = "{\"grupo\":\"auditoria-pruebas\",\"topico\":\"pruebas.grupos\",\"posicion\":\"EARLIEST\"}";
+
+		mvc.perform(post(BASE + "/consumer-groups").with(OPERADOR).contentType(MediaType.APPLICATION_JSON).content(grupo))
+			.andExpect(status().isForbidden());
+		mvc.perform(post(BASE + "/consumer-groups").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(grupo))
+			.andExpect(status().isCreated())
+			.andExpect(jsonPath("$.estado").value("EMPTY"))
+			.andExpect(jsonPath("$.offsets", hasSize(3)));
+		mvc.perform(get(BASE + "/consumer-groups").with(ADMIN))
+			.andExpect(jsonPath("$[?(@.grupo=='auditoria-pruebas')].lagTotal", hasItem(0)));
+
+		// Repetido, sobre un tópico que no existe y con un nombre inválido.
+		mvc.perform(post(BASE + "/consumer-groups").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(grupo))
+			.andExpect(status().isConflict());
+		mvc.perform(post(BASE + "/consumer-groups").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"grupo\":\"otro-grupo\",\"topico\":\"no.existe\",\"posicion\":\"LATEST\"}"))
+			.andExpect(status().isNotFound());
+		mvc.perform(post(BASE + "/consumer-groups").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
+			.content("{\"grupo\":\"con espacios\",\"topico\":\"pruebas.grupos\",\"posicion\":\"LATEST\"}"))
+			.andExpect(status().isBadRequest());
+
+		mvc.perform(delete(BASE + "/consumer-groups/auditoria-pruebas").with(ADMIN)).andExpect(status().isNoContent());
+	}
+
+	@Test
 	void muestraElLagDeUnGrupoYReiniciaSusOffsets() throws Exception {
 		String topico = "pruebas.lag";
 		mvc.perform(post(BASE + "/topics").with(ADMIN).contentType(MediaType.APPLICATION_JSON)

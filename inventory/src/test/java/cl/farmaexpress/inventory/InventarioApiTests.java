@@ -67,6 +67,7 @@ class InventarioApiTests {
 	private static final RequestPostProcessor CLIENTE = usuario("oid-cliente", "Cliente");
 	private static final RequestPostProcessor OTRO_CLIENTE = usuario("oid-otro", "Cliente");
 	private static final RequestPostProcessor OPERADOR = usuario("oid-operador", "Operador");
+	private static final RequestPostProcessor ADMIN = usuario("oid-admin", "Admin");
 
 	private ResultActions reservar(RequestPostProcessor quien, String sucursalId, String items) throws Exception {
 		String body = "{\"referencia\":\"PED-1\",\"sucursalId\":%s,\"items\":%s}".formatted(sucursalId, items);
@@ -194,15 +195,17 @@ class InventarioApiTests {
 	}
 
 	@Test
-	void losLotesSoloLosVeElPersonalConSuEstadoDeVencimiento() throws Exception {
+	void losLotesSoloLosVeElAdministradorConSuEstadoDeVencimiento() throws Exception {
 		mvc.perform(get(BASE + "/lotes")).andExpect(status().isUnauthorized());
 		mvc.perform(get(BASE + "/lotes").with(CLIENTE)).andExpect(status().isForbidden());
+		mvc.perform(get(BASE + "/lotes").with(OPERADOR)).andExpect(status().isForbidden());
+		mvc.perform(get(BASE + "/resumen").with(OPERADOR)).andExpect(status().isForbidden());
 
-		mvc.perform(get(BASE + "/lotes").param("estado", "VENCIDO").with(OPERADOR))
+		mvc.perform(get(BASE + "/lotes").param("estado", "VENCIDO").with(ADMIN))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$[*].numeroLote", hasItem("AMX-2310-A")))
 			.andExpect(jsonPath("$[*].numeroLote", hasItem("PAR-2312-Z")));
-		mvc.perform(get(BASE + "/lotes").param("estado", "POR_VENCER").with(OPERADOR))
+		mvc.perform(get(BASE + "/lotes").param("estado", "POR_VENCER").with(ADMIN))
 			.andExpect(jsonPath("$", hasSize(3)))
 			.andExpect(jsonPath("$[0].numeroLote").value("LOR-2409-A"))
 			.andExpect(jsonPath("$[2].numeroLote").value("PIN-2512-A"))
@@ -214,16 +217,16 @@ class InventarioApiTests {
 		String lote = "{\"medicamentoId\":3,\"sucursalId\":2,\"numeroLote\":\"amx-2609-b\",\"fechaVencimiento\":\"2028-03-31\",\"cantidad\":40}";
 		mvc.perform(post(BASE + "/lotes").with(CLIENTE).contentType(MediaType.APPLICATION_JSON).content(lote))
 			.andExpect(status().isForbidden());
-		mvc.perform(post(BASE + "/lotes").with(OPERADOR).contentType(MediaType.APPLICATION_JSON).content(lote))
+		mvc.perform(post(BASE + "/lotes").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(lote))
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.numeroLote").value("AMX-2609-B"))
 			.andExpect(jsonPath("$.disponible").value(40))
 			.andExpect(jsonPath("$.estado").value("VIGENTE"));
 		// El mismo número de lote otra vez: 409.
-		mvc.perform(post(BASE + "/lotes").with(OPERADOR).contentType(MediaType.APPLICATION_JSON).content(lote))
+		mvc.perform(post(BASE + "/lotes").with(ADMIN).contentType(MediaType.APPLICATION_JSON).content(lote))
 			.andExpect(status().isConflict());
 		// Un lote ya vencido no se puede ingresar.
-		mvc.perform(post(BASE + "/lotes").with(OPERADOR).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post(BASE + "/lotes").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
 				.content(lote.replace("AMX-2609-B", "X-1").replace("amx-2609-b", "x-1").replace("2028-03-31", "2026-09-29")))
 			.andExpect(status().isBadRequest());
 
@@ -233,20 +236,20 @@ class InventarioApiTests {
 	@Test
 	void darDeBajaUnLoteVencidoQuedaRegistrado() throws Exception {
 		Long loteId = jdbc.queryForObject("select id from lotes where numero_lote = 'PAR-2312-Z'", Long.class);
-		mvc.perform(post(BASE + "/lotes/" + loteId + "/merma").with(OPERADOR).contentType(MediaType.APPLICATION_JSON)
+		mvc.perform(post(BASE + "/lotes/" + loteId + "/merma").with(ADMIN).contentType(MediaType.APPLICATION_JSON)
 				.content("{\"cantidad\":6,\"motivo\":\"Vencido\"}"))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.disponible").value(0))
 			.andExpect(jsonPath("$.estado").value("AGOTADO"));
 
-		mvc.perform(get(BASE + "/lotes/" + loteId + "/movimientos").with(OPERADOR))
+		mvc.perform(get(BASE + "/lotes/" + loteId + "/movimientos").with(ADMIN))
 			.andExpect(jsonPath("$[0].tipo").value("MERMA"))
 			.andExpect(jsonPath("$[0].cantidad").value(6));
 	}
 
 	@Test
 	void resumenParaElPanel() throws Exception {
-		mvc.perform(get(BASE + "/resumen").with(OPERADOR))
+		mvc.perform(get(BASE + "/resumen").with(ADMIN))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.unidadesVendibles").value(1059))
 			.andExpect(jsonPath("$.lotesPorVencer").value(3))

@@ -118,6 +118,18 @@ public final class KafkaDtos {
 		LATEST
 	}
 
+	/**
+	 * En Kafka un grupo existe desde que tiene offsets guardados: crearlo es fijar desde dónde empezará a leer
+	 * el tópico el primer consumidor que use ese nombre.
+	 */
+	public record CrearGrupoRequest(
+			@NotBlank(message = "El nombre del grupo es obligatorio.")
+			@Size(min = 3, max = 200, message = "El nombre debe tener entre 3 y 200 caracteres.")
+			@Pattern(regexp = NOMBRE, message = NOMBRE_MSG) String grupo,
+			@NotBlank(message = "Indica el tópico.") @Pattern(regexp = NOMBRE, message = NOMBRE_MSG) String topico,
+			@NotNull(message = "Indica la posición: EARLIEST o LATEST.") Posicion posicion) {
+	}
+
 	public record ReiniciarOffsetsRequest(
 			@NotBlank(message = "Indica el tópico.") @Pattern(regexp = NOMBRE, message = NOMBRE_MSG) String topico,
 			@NotNull(message = "Indica la posición: EARLIEST o LATEST.") Posicion posicion) {

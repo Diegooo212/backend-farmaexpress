@@ -6,9 +6,9 @@ set -euo pipefail
 : "${API_ID:?Define API_ID}"
 : "${FRONTEND_ORIGIN:?Define FRONTEND_ORIGIN, por ejemplo https://dxxxx.cloudfront.net}"
 
-# localhost:5173 siempre queda permitido (pruebas locales); sin repetirlo, porque AWS rechaza duplicados.
-ORIGENES="\"http://localhost:5173\""
-[ "$FRONTEND_ORIGIN" != "http://localhost:5173" ] && ORIGENES="\"$FRONTEND_ORIGIN\", $ORIGENES"
+# Solo el frontend publicado. Para probar el frontend local contra la nube:  export PERMITIR_LOCALHOST=si
+ORIGENES="\"$FRONTEND_ORIGIN\""
+[ "${PERMITIR_LOCALHOST:-no}" = "si" ] && ORIGENES="$ORIGENES, \"http://localhost:5173\""
 aws apigatewayv2 update-api --api-id "$API_ID" --cors-configuration "$(cat <<JSON
 {
   "AllowOrigins": [$ORIGENES],

@@ -2,6 +2,7 @@ package cl.farmaexpress.rabbitadmin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withResourceNotFound;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -34,6 +35,15 @@ class RabbitManagementClientTests {
 
 		assertThat(client.colas()).hasSize(1);
 		assertThat(client.exchange("tickets.eventos")).isEmpty();
+		servidor.verify();
+	}
+
+	@Test
+	void miraLosMensajesDeUnaColaSinSacarlos() {
+		servidor.expect(requestTo("http://rabbit:15672/api/queues/%2F/tickets.dlq/get"))
+			.andExpect(jsonPath("$.ackmode").value("ack_requeue_true"))
+			.andRespond(withSuccess("[{\"payload\":\"{}\"}]", MediaType.APPLICATION_JSON));
+		assertThat(client.mirarMensajes("tickets.dlq")).hasSize(1);
 		servidor.verify();
 	}
 

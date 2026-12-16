@@ -16,7 +16,7 @@ import org.springframework.web.client.RestClient;
 import cl.farmaexpress.bff.web.Reenvio;
 
 /**
- * Puerta del frontend a la analítica en tiempo real (Operador y Administrador, ver SecurityConfig):
+ * Puerta del frontend a la analítica en tiempo real (solo Administrador, ver SecurityConfig):
  * /api/bff/analytics/tablero → analytics /api/analytics/tablero.
  */
 @RestController

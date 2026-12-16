@@ -154,7 +154,7 @@ Base local `http://localhost:8080`. En la nube, la URL del API Gateway.
 | GET / DELETE | `/api/bff/orders/{id}` | JWT (dueño) | Detalle / cancelar (libera la reserva) |
 | POST | `/api/bff/orders/{id}/pago` | JWT (dueño) | Pagar de nuevo con otro medio mientras dure la reserva |
 | GET / POST | `/api/bff/inventory/sucursales`, `/disponibilidad/{id}`, `/cobertura` | público | Farmacias, stock por farmacia y qué farmacias cubren el carrito |
-| GET / POST | `/api/bff/inventory/lotes`, `/lotes/{id}/merma`, `/lotes/{id}/movimientos`, `/resumen` | JWT + rol `Operador`/`Administrador` | Gestión de lotes y alertas de vencimiento |
+| GET / POST | `/api/bff/inventory/lotes`, `/lotes/{id}/merma`, `/lotes/{id}/movimientos`, `/resumen` | JWT + rol `Administrador` | Gestión de lotes y alertas de vencimiento |
 | GET | `/api/bff/payments/metodos` | público | Medios de pago y estado de su circuit breaker |
 | GET / POST | `/api/bff/payments/retorno/{metodo}` | público | Regreso del navegador desde el proveedor (303 al frontend) |
 | POST | `/api/bff/payments/simulacion` | JWT + rol `Administrador` | Simular la caída de un proveedor (demo del circuit breaker) |
@@ -170,12 +170,14 @@ Base local `http://localhost:8080`. En la nube, la URL del API Gateway.
 ./mvnw verify
 ```
 
-Son 166 pruebas y usan H2, un RabbitTemplate simulado y un broker Kafka embebido, así que no necesitan MySQL, RabbitMQ, Kafka ni internet.
+Son 171 pruebas y usan H2, un RabbitTemplate simulado y un broker Kafka embebido, así que no necesitan MySQL, RabbitMQ, Kafka ni internet.
 Las de Kafka publican eventos reales y verifican el consumo, la idempotencia, el envío al DLT de mensajes ilegibles o inválidos, las lápidas del tópico compactado y la administración de tópicos y consumer groups.
 Incluyen FEFO y lotes vencidos, reservas que expiran, el circuit breaker abriéndose y recuperándose, y el contrato con la API de Webpay. Incluyen tokens firmados de verdad con una llave de prueba, para verificar firma, `iss`, `aud`, `exp`, scope y roles.
 
 ## Despliegue en AWS
 
+- **Examen final en local (doble clic en `iniciar-todo.cmd`): [docs/DEFENSA-LOCAL.md](docs/DEFENSA-LOCAL.md)**
+- **En AWS, 5 EC2 con Docker Compose: [docs/DESPLIEGUE-EFT.md](docs/DESPLIEGUE-EFT.md)**
 - 3 EC2 (bff · microservicios · MySQL) y API Gateway: **[docs/DESPLIEGUE-AWS.md](docs/DESPLIEGUE-AWS.md)**
 - Guion de la presentación EP2: **[docs/PRESENTACION.md](docs/PRESENTACION.md)**
 - Mensajería y despliegue EP4: **[docs/DESPLIEGUE-EP4.md](docs/DESPLIEGUE-EP4.md)**

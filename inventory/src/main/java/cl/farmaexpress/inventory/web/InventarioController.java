@@ -76,7 +76,7 @@ public class InventarioController {
 		return inventario.liberar(id, Usuario.desde(jwt));
 	}
 
-	// Gestión de lotes: solo personal de farmacia (Operador o Administrador).
+	// Gestión de lotes: solo el Administrador (ver SecurityConfig).
 
 	@GetMapping("/lotes")
 	public List<LoteResponse> lotes(@RequestParam(required = false) Long sucursalId,

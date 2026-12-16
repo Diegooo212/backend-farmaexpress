@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Agrega a un API Gateway YA CREADO las rutas de rutas.txt que todavía no tiene
-# (por ejemplo, las de los microservicios nuevos). No borra ni modifica las existentes.
+# (por ejemplo, las de los microservicios nuevos). No modifica las existentes; solo quita las comodín ({proxy+})
+# que hayan quedado de versiones anteriores, porque cada endpoint tiene su propia ruta.
 # Ejecutar en AWS CloudShell:
 #   export API_ID=7x1481plk6            (el id de tu API: aws apigatewayv2 get-apis)
 #   export EC2_HOST=<IP de la EC2 del BFF>
@@ -25,6 +26,7 @@ EXISTENTES=$(aws apigatewayv2 get-routes --api-id "$API_ID" --query 'Items[].Rou
 source "$(dirname "$0")/rutas.sh"
 echo "==> Agregando rutas nuevas a $API_ID (autorizador $AUTH_ID, backend $BACKEND)"
 crear_rutas "$EXISTENTES"
+quitar_rutas_comodin
 echo
 echo "Listo. El stage \$default tiene despliegue automático: las rutas ya están activas."
 echo "Si cambió la IP de la EC2, actualiza también las rutas antiguas con actualizar-host-backend.sh."

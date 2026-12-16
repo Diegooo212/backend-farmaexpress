@@ -8,6 +8,15 @@ cd "$(dirname "$0")/../.."
 APP_DIR=/opt/farmaexpress
 CONF_DIR=/etc/farmaexpress
 
+# Si esta EC2 ya pasó a Docker Compose (migrar-a-docker.sh), los .jar chocarían con los contenedores.
+for rol in bff microservicios; do
+  if [ -f "$rol.env" ]; then
+    echo "Esta EC2 corre con Docker Compose. Para publicar una versión nueva:"
+    echo "  git pull && docker compose -f docker-compose.$rol.yml up -d --build"
+    exit 1
+  fi
+done
+
 if [ ! -f "$CONF_DIR/servicios" ]; then
   echo "Primero ejecuta: sudo bash deploy/ec2/instalar-ec2.sh bff|microservicios"
   exit 1

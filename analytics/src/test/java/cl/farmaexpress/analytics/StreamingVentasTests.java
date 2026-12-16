@@ -155,7 +155,8 @@ class StreamingVentasTests {
 
 		mvc.perform(get("/api/analytics/tablero")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/analytics/tablero").with(con("SCOPE_access_as_user", "ROLE_Cliente"))).andExpect(status().isForbidden());
-		mvc.perform(get("/api/analytics/tablero").with(con("SCOPE_access_as_user", "ROLE_Operador")))
+		mvc.perform(get("/api/analytics/tablero").with(con("SCOPE_access_as_user", "ROLE_Operador"))).andExpect(status().isForbidden());
+		mvc.perform(get("/api/analytics/tablero").with(con("SCOPE_access_as_user", "ROLE_Admin")))
 			.andExpect(status().isOk())
 			// Las otras pruebas también registran ventas: se revisan los pedidos de esta prueba.
 			.andExpect(jsonPath("$.recientes[?(@.pedidoId==1001)].total", hasItem(7_980)))

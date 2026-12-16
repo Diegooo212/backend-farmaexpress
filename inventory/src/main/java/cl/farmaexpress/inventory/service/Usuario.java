@@ -24,7 +24,7 @@ public record Usuario(String id, String email, String nombre, List<String> roles
 				nombre != null ? nombre : email, normalizados);
 	}
 
-	/** Operadores y administradores gestionan lotes y ven todas las reservas. */
+	/** Operadores y administradores ven todas las reservas (los lotes son solo del Administrador, ver SecurityConfig). */
 	public boolean esPersonalFarmacia() {
 		return roles.contains("Operador") || roles.contains("Admin");
 	}

@@ -8,12 +8,10 @@ RUTAS_TXT="$(dirname "${BASH_SOURCE[0]}")/rutas.txt"
 # ruta <MÉTODO> <ruta> <publica|protegida>
 ruta() {
   local metodo=$1 path=$2 acceso=$3
-  # {proxy+} (todo lo que siga) se reenvía al BFF como {proxy}.
-  local destino=${path//\{proxy+\}/\{proxy\}}
   local integracion
   integracion=$(aws apigatewayv2 create-integration --api-id "$API_ID" \
     --integration-type HTTP_PROXY --integration-method "$metodo" \
-    --integration-uri "${BACKEND}${destino}" --payload-format-version 1.0 \
+    --integration-uri "${BACKEND}${path}" --payload-format-version 1.0 \
     --timeout-in-millis 29000 --query IntegrationId --output text)
   if [ "$acceso" = "protegida" ]; then
     aws apigatewayv2 create-route --api-id "$API_ID" --route-key "$metodo $path" \
@@ -39,4 +37,18 @@ crear_rutas() {
     fi
     ruta "$metodo" "$path" "$acceso"
   done < "$RUTAS_TXT"
+}
+
+# Elimina las rutas {proxy+} y sus integraciones. Se llama después de crear las rutas explícitas, así ningún
+# endpoint queda sin ruta en el intermedio.
+quitar_rutas_comodin() {
+  local id destino clave
+  aws apigatewayv2 get-routes --api-id "$API_ID" \
+    --query "Items[?contains(RouteKey, '{proxy+}')].[RouteId,Target,RouteKey]" --output text |
+  while read -r id destino clave; do
+    if [ -z "$id" ] || [ "$id" = "None" ]; then continue; fi
+    aws apigatewayv2 delete-route --api-id "$API_ID" --route-id "$id"
+    aws apigatewayv2 delete-integration --api-id "$API_ID" --integration-id "${destino#integrations/}"
+    printf '    - %s (comodín)\n' "$clave"
+  done
 }

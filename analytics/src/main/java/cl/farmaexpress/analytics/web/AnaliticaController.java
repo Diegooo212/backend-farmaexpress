@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RestController;
 import cl.farmaexpress.analytics.service.AnaliticaService;
 import cl.farmaexpress.analytics.service.Tablero;
 
-/** Panel de analítica en tiempo real (Operador y Administrador). El frontend lo consulta cada pocos segundos. */
+/** Panel de analítica en tiempo real (solo Administrador). El frontend lo consulta cada pocos segundos. */
 @RestController
 @RequestMapping("/api/analytics")
 public class AnaliticaController {

@@ -154,8 +154,8 @@ export EC2_HOST=<IP elástica de farmaexpress-bff>
 bash actualizar-rutas.sh
 ```
 
-Agrega las rutas que faltan: `/api/bff/admin/kafka/{proxy+}` (GET, POST, PUT, DELETE) y
-`/api/bff/analytics/{proxy+}` (GET), todas con el autorizador JWT.
+Agrega las rutas que faltan de `/api/bff/admin/kafka/...` y `/api/bff/analytics/tablero`, una por endpoint y todas con
+el autorizador JWT.
 
 ## 6. Frontend en Amplify
 

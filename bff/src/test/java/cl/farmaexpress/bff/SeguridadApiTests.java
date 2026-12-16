@@ -121,8 +121,10 @@ class SeguridadApiTests {
 	}
 
 	@Test
-	void laAnaliticaEsSoloParaElPersonal() throws Exception {
+	void laAnaliticaEsSoloParaElAdministrador() throws Exception {
 		mvc.perform(get("/api/bff/analytics/tablero")).andExpect(status().isUnauthorized());
+		mvc.perform(conToken(get("/api/bff/analytics/tablero"), Map.of("oid", "oid-op", "roles", List.of("Operador"))))
+			.andExpect(status().isForbidden());
 		mvc.perform(conToken(get("/api/bff/analytics/tablero"), Map.of("oid", "oid-cliente")))
 			.andExpect(status().isForbidden());
 	}
@@ -233,14 +235,15 @@ class SeguridadApiTests {
 	}
 
 	@Test
-	void inventarioPublicoParaLaTiendaYLotesSoloParaElPersonal() throws Exception {
+	void inventarioPublicoParaLaTiendaYLotesSoloParaElAdministrador() throws Exception {
 		given(inventory.reenviar(HttpMethod.GET, "/sucursales", null, null)).willReturn(json("[]"));
 		given(inventory.reenviar(eq(HttpMethod.GET), eq("/lotes"), isNull(), anyString())).willReturn(json("[]"));
 
 		mvc.perform(get("/api/bff/inventory/sucursales")).andExpect(status().isOk());
 		mvc.perform(get("/api/bff/inventory/lotes")).andExpect(status().isUnauthorized());
 		mvc.perform(conToken(get("/api/bff/inventory/lotes"), Map.of())).andExpect(status().isForbidden());
-		mvc.perform(conToken(get("/api/bff/inventory/lotes"), Map.of("roles", List.of("Operador")))).andExpect(status().isOk());
+		mvc.perform(conToken(get("/api/bff/inventory/lotes"), Map.of("roles", List.of("Operador")))).andExpect(status().isForbidden());
+		mvc.perform(conToken(get("/api/bff/inventory/lotes"), Map.of("roles", List.of("Admin")))).andExpect(status().isOk());
 	}
 
 	@Test

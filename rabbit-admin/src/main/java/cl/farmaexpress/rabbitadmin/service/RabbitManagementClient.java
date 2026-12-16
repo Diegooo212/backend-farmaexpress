@@ -62,6 +62,24 @@ public class RabbitManagementClient {
 		}
 	}
 
+	/** Hasta 50 mensajes de una cola, sin sacarlos: RabbitMQ los devuelve a su lugar (ack_requeue_true). */
+	public List<Map<String, Object>> mirarMensajes(String cola) {
+		try {
+			List<Map<String, Object>> mensajes = client.post()
+				.uri("/api/queues/{vhost}/{cola}/get", vhost, cola)
+				.body(Map.of("count", 50, "ackmode", "ack_requeue_true", "encoding", "auto", "truncate", 2000))
+				.retrieve()
+				.body(LISTA);
+			return mensajes == null ? List.of() : mensajes;
+		}
+		catch (ResourceAccessException e) {
+			throw sinConexion();
+		}
+		catch (RestClientResponseException e) {
+			throw respuestaInesperada(e);
+		}
+	}
+
 	private List<Map<String, Object>> listar(String ruta) {
 		try {
 			List<Map<String, Object>> lista = client.get().uri(ruta, vhost).retrieve().body(LISTA);

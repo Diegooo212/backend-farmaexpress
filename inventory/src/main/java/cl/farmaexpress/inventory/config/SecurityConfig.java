@@ -1,7 +1,7 @@
 package cl.farmaexpress.inventory.config;
 
-import static org.springframework.security.authorization.AuthorityAuthorizationManager.hasAnyRole;
 import static org.springframework.security.authorization.AuthorityAuthorizationManager.hasAuthority;
+import static org.springframework.security.authorization.AuthorityAuthorizationManager.hasRole;
 import static org.springframework.security.authorization.AuthorizationManagers.allOf;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -16,7 +16,7 @@ import org.springframework.security.web.access.intercept.RequestAuthorizationCon
 
 /**
  * Consultas de stock públicas (no revelan datos personales); reservas con el token del cliente;
- * lotes y resumen solo para el personal de farmacia (Operador o Administrador).
+ * lotes y resumen solo para el Administrador.
  */
 @Configuration
 public class SecurityConfig {
@@ -25,7 +25,7 @@ public class SecurityConfig {
 	SecurityFilterChain securityFilterChain(HttpSecurity http, @Value("${farmaexpress.entra.scope}") String scope)
 			throws Exception {
 		AuthorizationManager<RequestAuthorizationContext> conScope = hasAuthority("SCOPE_" + scope);
-		AuthorizationManager<RequestAuthorizationContext> personal = allOf(conScope, hasAnyRole("Operador", "Admin"));
+		AuthorizationManager<RequestAuthorizationContext> administrador = allOf(conScope, hasRole("Admin"));
 
 		http
 			.csrf(csrf -> csrf.disable())
@@ -35,7 +35,7 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/inventory/sucursales", "/api/inventory/disponibilidad/*").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/inventory/cobertura").permitAll()
 				.requestMatchers("/api/inventory/reservas/**").access(conScope)
-				.requestMatchers("/api/inventory/lotes/**", "/api/inventory/resumen").access(personal)
+				.requestMatchers("/api/inventory/lotes/**", "/api/inventory/resumen").access(administrador)
 				.anyRequest().denyAll())
 			.oauth2ResourceServer(oauth -> oauth
 				.jwt(jwt -> jwt.jwtAuthenticationConverter(EntraJwtConfig.jwtAuthenticationConverter()))

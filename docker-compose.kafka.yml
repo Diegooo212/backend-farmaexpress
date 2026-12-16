@@ -45,6 +45,10 @@ x-zookeeper: &zookeeper
 
 x-kafka: &kafka
   image: confluentinc/cp-kafka:7.7.1
+  # Reintenta si el registro anterior del broker sigue en ZooKeeper (pasa al volver de un apagado brusco).
+  command: ["bash", "/scripts/arrancar-broker.sh"]
+  # Tiempo para apagarse en orden; con los 10 s por defecto Docker lo mata a medio camino.
+  stop_grace_period: 45s
   depends_on:
     zookeeper1:
       condition: service_healthy

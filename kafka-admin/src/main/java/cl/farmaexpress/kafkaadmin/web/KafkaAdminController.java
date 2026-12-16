@@ -22,6 +22,7 @@ import cl.farmaexpress.kafkaadmin.service.KafkaAdminService;
 import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos;
 import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos.CambiarConfigRequest;
 import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos.ClusterResponse;
+import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos.CrearGrupoRequest;
 import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos.CrearTopicoRequest;
 import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos.GrupoDetalle;
 import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos.GrupoResumen;
@@ -41,6 +42,7 @@ import cl.farmaexpress.kafkaadmin.web.dto.KafkaDtos.TopicoResumen;
  * POST   /api/admin/kafka/topics/{nombre}/partitions             aumentar particiones
  * DELETE /api/admin/kafka/topics/{nombre}                        eliminar un tópico
  * GET    /api/admin/kafka/consumer-groups                        grupos con estado, miembros y lag
+ * POST   /api/admin/kafka/consumer-groups                        crear un grupo en la posición indicada de un tópico
  * GET    /api/admin/kafka/consumer-groups/{grupo}                miembros, particiones asignadas, offsets y lag
  * POST   /api/admin/kafka/consumer-groups/{grupo}/reset-offsets  mover offsets al inicio o al final
  * DELETE /api/admin/kafka/consumer-groups/{grupo}                eliminar un grupo sin consumidores
@@ -105,6 +107,12 @@ public class KafkaAdminController {
 	@GetMapping("/consumer-groups")
 	public List<GrupoResumen> grupos() {
 		return kafka.listarGrupos();
+	}
+
+	@PostMapping("/consumer-groups")
+	@ResponseStatus(HttpStatus.CREATED)
+	public GrupoDetalle crearGrupo(@Valid @RequestBody CrearGrupoRequest request) {
+		return kafka.crearGrupo(request.grupo(), request.topico(), request.posicion());
 	}
 
 	@GetMapping("/consumer-groups/{grupo}")

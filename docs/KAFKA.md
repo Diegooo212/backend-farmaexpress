@@ -146,6 +146,7 @@ PUT    /api/admin/kafka/topics/{nombre}/config                 modificar configu
 POST   /api/admin/kafka/topics/{nombre}/partitions             aumentar particiones
 DELETE /api/admin/kafka/topics/{nombre}                        eliminar
 GET    /api/admin/kafka/consumer-groups                        grupos con estado, consumidores y lag total
+POST   /api/admin/kafka/consumer-groups                        crear un grupo con su posición inicial en un tópico
 GET    /api/admin/kafka/consumer-groups/{grupo}                consumidores, particiones asignadas, offsets y lag
 POST   /api/admin/kafka/consumer-groups/{grupo}/reset-offsets  mover offsets a EARLIEST (reprocesar) o LATEST (saltar)
 DELETE /api/admin/kafka/consumer-groups/{grupo}                eliminar un grupo sin consumidores

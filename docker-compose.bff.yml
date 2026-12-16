@@ -1,0 +1,24 @@
+# FarmaExpress en AWS: EC2 "farmaexpress-bff" (la de la IP elástica).
+#
+# Levanta el BFF, el único servicio al que llega el API Gateway.
+# La primera vez se usa deploy/ec2/migrar-a-docker.sh, que crea bff.env a partir de /etc/farmaexpress.
+#
+#   docker compose -f docker-compose.bff.yml up -d --build      (también para publicar una versión nueva)
+#   docker compose -f docker-compose.bff.yml ps
+#   docker compose -f docker-compose.bff.yml logs -f
+name: farmaexpress
+
+services:
+  bff:
+    build: ./bff
+    image: farmaexpress/bff
+    container_name: farmaexpress-bff
+    restart: unless-stopped
+    mem_limit: 768m
+    ports:
+      - "8080:8080"
+    # IP privadas de las otras EC2, contraseñas e IDs de Entra ID (git ignora *.env).
+    # raw: los valores se leen tal cual, aunque una contraseña tenga $ o #.
+    env_file:
+      - path: bff.env
+        format: raw

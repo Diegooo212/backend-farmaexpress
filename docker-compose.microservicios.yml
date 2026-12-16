@@ -1,0 +1,35 @@
+# FarmaExpress en AWS: EC2 "farmaexpress-microservicios".
+#
+# Levanta catalog (:8081) y prescriptions (:8082). Solo los alcanza la EC2 del BFF (security group).
+# La primera vez se usa deploy/ec2/migrar-a-docker.sh, que crea microservicios.env a partir de /etc/farmaexpress.
+#
+#   docker compose -f docker-compose.microservicios.yml up -d --build
+#   docker compose -f docker-compose.microservicios.yml ps
+#   docker compose -f docker-compose.microservicios.yml logs -f catalog
+name: farmaexpress
+
+x-microservicio: &microservicio
+  restart: unless-stopped
+  mem_limit: 640m
+  # IP privadas de las otras EC2, contraseñas e IDs de Entra ID (git ignora *.env).
+  # raw: los valores se leen tal cual, aunque una contraseña tenga $ o #.
+  env_file:
+    - path: microservicios.env
+      format: raw
+
+services:
+  catalog:
+    <<: *microservicio
+    build: ./catalog
+    image: farmaexpress/catalog
+    container_name: farmaexpress-catalog
+    ports:
+      - "8081:8081"
+
+  prescriptions:
+    <<: *microservicio
+    build: ./prescriptions
+    image: farmaexpress/prescriptions
+    container_name: farmaexpress-prescriptions
+    ports:
+      - "8082:8082"

@@ -1,0 +1,36 @@
+# FarmaExpress en AWS: EC2 "farmaexpress-db".
+#
+# MySQL 8.4 con una base por microservicio (farmaexpress_bff, farmaexpress_catalog...). Los datos quedan en el
+# volumen mysql-data: sobreviven a reiniciar la EC2 y a recrear el contenedor ("down -v" sí los borra).
+# La primera vez se usa deploy/ec2/migrar-mysql-docker.sh, que crea db.env y copia los datos del MySQL anterior.
+#
+#   docker compose -f docker-compose.db.yml up -d
+#   docker compose -f docker-compose.db.yml ps
+#   docker exec -it farmaexpress-mysql mysql -ufarmaexpress -p      (consola de la base)
+name: farmaexpress
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: farmaexpress-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    # MYSQL_ROOT_PASSWORD, MYSQL_USER y MYSQL_PASSWORD (git ignora *.env). raw: se leen tal cual.
+    env_file:
+      - path: db.env
+        format: raw
+    environment:
+      # root solo entra desde la propia EC2; los microservicios usan el usuario farmaexpress.
+      MYSQL_ROOT_HOST: localhost
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # Por TCP: mientras MySQL se inicializa solo escucha por socket, así no se declara sano antes de tiempo.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  mysql-data:
