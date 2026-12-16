@@ -3,7 +3,9 @@
 Backend de **FarmaExpress**, plataforma de dispensación y retiro de recetas médicas.
 Curso DSY1107 Desarrollo Cloud Native I (DuocUC).
 
-Nueve microservicios **Spring Boot 4 (Java 21)**, cada uno con su propia base **MySQL**, que además se comunican de forma
+**Integrantes:** Diego Tatin y Gabriel Saez.
+
+Nueve microservicios **Spring Boot 4 (Java 21)**. Los siete que guardan datos tienen su propia base **MySQL**. Se comunican de forma
 asíncrona con **RabbitMQ** (flujo de los pedidos) y publican y consumen eventos en **Apache Kafka** (streaming y analítica).
 Van protegidos por **AWS API Gateway** y usan **Microsoft Entra ID** como IDaaS.
 Todo el sistema corre en **Docker** (`docker compose up -d --build`): MySQL, clúster RabbitMQ de 2 nodos, clúster Kafka
@@ -71,7 +73,7 @@ Un pago rechazado por el banco no cuenta como falla. Para la demo, el Administra
 
 ## Seguridad: validación del JWT de Entra ID
 
-**Los seis microservicios** son *OAuth2 Resource Servers* y validan el access token de Entra ID en cada petición.
+**Los nueve microservicios** son *OAuth2 Resource Servers* y validan el access token de Entra ID en cada petición.
 Así nadie puede saltarse el API Gateway o el BFF. La configuración está en `config/EntraJwtConfig.java` y `config/SecurityConfig.java`.
 
 | Validación | Cómo |
@@ -81,7 +83,7 @@ Así nadie puede saltarse el API Gateway o el BFF. La configuración está en `c
 | **Audiencia (`aud`)** | `<client-id>` o `api://<client-id>` |
 | **Vigencia** | `exp` y `nbf` |
 | **Scope** | `scp` debe incluir `access_as_user` |
-| **Rol** | Claim `roles` (App Roles): `Administrador` para editar el catálogo; `Operador` o `Administrador` para cambiar el estado de una receta |
+| **Rol** | Claim `roles` (App Roles): `Admin` para editar el catálogo, el inventario, la analítica y los administradores de RabbitMQ y Kafka; `Operador` o `Admin` para gestionar recetas y pedidos |
 
 Respuestas de error, en JSON (Problem Details) y con el header `WWW-Authenticate`:
 
@@ -110,7 +112,7 @@ docker compose ps                 # "healthy" = /actuator/health responde UP
 Requisitos: Java 21, MySQL 8 y Docker (solo para RabbitMQ). No hace falta Maven, porque cada proyecto trae `mvnw`.
 
 ```powershell
-docker compose up -d rabbitmq  # RabbitMQ (consola: http://localhost:15672, usuario/clave farmaexpress)
+docker compose up -d rabbitmq1 rabbitmq2  # clúster RabbitMQ (consola: http://localhost:15672, usuario/clave farmaexpress)
 .\iniciar-backend.cmd          # MySQL local (pide la contraseña de root)
 .\iniciar-backend.cmd h2       # sin MySQL (base en memoria)
 ```
@@ -136,7 +138,7 @@ El script toma `AZURE_TENANT_ID` y `AZURE_API_CLIENT_ID` del `.env` del frontend
 Si RabbitMQ no está corriendo, recetas y compras **siguen funcionando** (queda un warning en el log); los pedidos se actualizan
 cuando vuelve, porque los eventos esperan en sus colas.
 
-Las bases y tablas las crea **Flyway** al iniciar (`src/main/resources/db/migration`), incluidos los 6 medicamentos iniciales,
+Las bases y tablas las crea **Flyway** al iniciar (`src/main/resources/db/migration`), incluidos los medicamentos iniciales,
 las 4 sucursales y sus lotes (algunos por vencer y otros vencidos, para mostrar FEFO y las alertas).
 
 ## API del BFF
@@ -147,22 +149,25 @@ Base local `http://localhost:8080`. En la nube, la URL del API Gateway.
 |---|---|---|---|
 | GET | `/api/bff/catalog/medicamentos` | público | Catálogo con stock |
 | GET | `/api/bff/catalog/medicamentos/{id}` | público | Un medicamento |
-| POST / PUT | `/api/bff/catalog/medicamentos[/{id}]` | JWT + rol `Administrador` | Crear o editar medicamento |
+| POST / PUT / DELETE | `/api/bff/catalog/medicamentos[/{id}]` | JWT + rol `Admin` | Crear, editar o eliminar medicamento |
 | GET | `/api/bff/auth/me` | JWT | Perfil (lo crea en el primer ingreso) |
 | GET / PUT | `/api/bff/cart` | JWT | Carrito de la cuenta |
 | GET / POST | `/api/bff/orders` | JWT | Pedidos / checkout: `{ entrega: RETIRO o DESPACHO, sucursalId, direccion, metodoPago }` |
 | GET / DELETE | `/api/bff/orders/{id}` | JWT (dueño) | Detalle / cancelar (libera la reserva) |
 | POST | `/api/bff/orders/{id}/pago` | JWT (dueño) | Pagar de nuevo con otro medio mientras dure la reserva |
 | GET / POST | `/api/bff/inventory/sucursales`, `/disponibilidad/{id}`, `/cobertura` | público | Farmacias, stock por farmacia y qué farmacias cubren el carrito |
-| GET / POST | `/api/bff/inventory/lotes`, `/lotes/{id}/merma`, `/lotes/{id}/movimientos`, `/resumen` | JWT + rol `Administrador` | Gestión de lotes y alertas de vencimiento |
+| GET / POST | `/api/bff/inventory/lotes`, `/lotes/{id}/merma`, `/lotes/{id}/movimientos`, `/resumen` | JWT + rol `Admin` | Gestión de lotes y alertas de vencimiento |
 | GET | `/api/bff/payments/metodos` | público | Medios de pago y estado de su circuit breaker |
 | GET / POST | `/api/bff/payments/retorno/{metodo}` | público | Regreso del navegador desde el proveedor (303 al frontend) |
-| POST | `/api/bff/payments/simulacion` | JWT + rol `Administrador` | Simular la caída de un proveedor (demo del circuit breaker) |
+| POST | `/api/bff/payments/simulacion` | JWT + rol `Admin` | Simular la caída de un proveedor (demo del circuit breaker) |
 | GET / POST | `/api/bff/prescriptions` | JWT | Recetas (paciente: las suyas; personal: todas) / enviar receta (multipart `datos` + `archivo`) |
 | GET | `/api/bff/prescriptions/{id}` y `/{id}/archivo` | JWT (dueño o personal) | Detalle / foto o PDF |
-| PUT | `/api/bff/prescriptions/{id}/status` | JWT + rol `Operador`/`Administrador` | Cambiar estado (`nota` obligatoria al rechazar) |
+| PUT | `/api/bff/prescriptions/{id}/status` | JWT + rol `Operador`/`Admin` | Cambiar estado (`nota` obligatoria al rechazar) |
 | GET | `/api/bff/notifications` | JWT | Avisos de la cuenta (últimos 30) |
 | PUT | `/api/bff/notifications/leidas` | JWT | Marcar todos los avisos como leídos |
+| GET | `/api/bff/analytics/tablero` | JWT + rol `Admin` | Analítica en vivo: ventas de hoy, más vendidos y stock bajo |
+| GET / POST / DELETE | `/api/bff/admin/rabbit/queues`, `/exchanges`, `/bindings` | JWT + rol `Admin` | Administrar RabbitMQ |
+| GET / POST / PUT / DELETE | `/api/bff/admin/kafka/cluster`, `/topics`, `/consumer-groups` | JWT + rol `Admin` | Administrar Kafka: clúster, tópicos, configuración, particiones y consumer groups |
 
 ## Pruebas
 
@@ -170,7 +175,7 @@ Base local `http://localhost:8080`. En la nube, la URL del API Gateway.
 ./mvnw verify
 ```
 
-Son 171 pruebas y usan H2, un RabbitTemplate simulado y un broker Kafka embebido, así que no necesitan MySQL, RabbitMQ, Kafka ni internet.
+Son 169 pruebas (en Windows se omite una, porque Kafka no puede borrar ahí la carpeta de un tópico) y usan H2, un RabbitTemplate simulado y un broker Kafka embebido, así que no necesitan MySQL, RabbitMQ, Kafka ni internet.
 Las de Kafka publican eventos reales y verifican el consumo, la idempotencia, el envío al DLT de mensajes ilegibles o inválidos, las lápidas del tópico compactado y la administración de tópicos y consumer groups.
 Incluyen FEFO y lotes vencidos, reservas que expiran, el circuit breaker abriéndose y recuperándose, y el contrato con la API de Webpay. Incluyen tokens firmados de verdad con una llave de prueba, para verificar firma, `iss`, `aud`, `exp`, scope y roles.
 

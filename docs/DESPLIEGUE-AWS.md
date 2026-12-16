@@ -184,7 +184,7 @@ Después:
 - Prueba las rutas con y sin token usando `probar-api.sh`.
 
 > **Roles:** el autorizador JWT de API Gateway valida firma, emisor, audiencia, vigencia y **scopes**.
-> Los **App Roles** (`Administrador`/`Admin`, `Operador`, `Cliente`) viajan en el claim `roles`, y los valida el BFF (y cada microservicio).
+> Los **App Roles** (`Admin`, `Operador`, `Cliente`) viajan en el claim `roles`, y los valida el BFF (y cada microservicio).
 
 Para el frontend en la nube ver `docs/DESPLIEGUE-FRONTEND.md` del repo del frontend. En AWS Academy CloudFront está bloqueado (`AccessDenied` en `CreateDistribution`), así que se publica en **AWS Amplify Hosting** (`deploy/publicar-amplify.sh`, HTTPS en `https://main.<id>.amplifyapp.com`). Después, con ese dominio:
 
